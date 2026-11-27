@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0d12">
+  <title>Flower FL · Telemetri F1</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0d12;
+      --card: #121620;
+      --subtle: #181e2b;
+      --line: #222938;
+      --text: #f1f4f8;
+      --muted: #929baa;
+      --red: #e10600;
+      --cyan: #06b6d4;
+      --gold: #f59e0b;
+      --green: #34d399;
+      --pink: #ec4899;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 55% -15%, #21243a 0, transparent 42%), var(--bg);
+      color: var(--text);
+      font: 14px Inter, "Segoe UI", Arial, sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button, .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 9px 12px;
+      color: #fff;
+      background: linear-gradient(120deg, #e10600, #b8163e);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color .15s, background .15s, opacity .15s;
+    }
+    button:hover, .button:hover { filter: brightness(1.12); }
+    button:disabled { cursor: wait; opacity: .48; }
+    .button.secondary, button.secondary { border-color: var(--line); background: var(--subtle); color: #dce2ec; }
+    button.danger { padding: 6px 8px; border-color: #592a35; background: #321921; color: #ffb2bb; }
+    input, select {
+      width: 100%;
+      border: 1px solid #303747;
+      border-radius: 8px;
+      padding: 8px 9px;
+      outline: none;
+      color: var(--text);
+      background: #0d1119;
+    }
+    input:focus, select:focus { border-color: #e10600; }
+    input[type="range"] { padding: 0; accent-color: var(--cyan); }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgb(18 22 32 / 95%);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 230px; }
+    .logo {
+      display: grid;
+      flex: 0 0 40px;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--red), var(--pink), #00a19c);
+      box-shadow: 0 0 18px rgb(225 6 0 / 26%);
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .brand-title { font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+    .brand-sub { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); }
+    .tab-button { border-color: transparent; background: transparent; color: var(--muted); }
+    .tab-button.active { border-color: #51272e; background: linear-gradient(120deg, #8e1017, #d91e38); color: white; }
+    .server-state { display: flex; align-items: center; gap: 8px; white-space: nowrap; color: #cbd3df; font-size: 11px; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 11px rgb(52 211 153 / 55%); }
+    .round-state { padding-left: 9px; border-left: 1px solid var(--line); color: var(--muted); }
+    main { display: grid; grid-template-columns: minmax(270px, 330px) minmax(0, 1fr); gap: 18px; width: min(1700px, 100%); margin: auto; padding: 20px; }
+    .left-column, .right-column { display: flex; min-width: 0; flex-direction: column; gap: 15px; }
+    .panel, .metric, .team-card, .edu-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(145deg, #151a25, #11151e);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+    }
+    .panel { padding: 16px; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+    .panel-heading h2, .panel-heading h3 { margin: 0; font-size: 13px; }
+    .eyebrow { margin-bottom: 5px; color: #f36d74; font-size: 9px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .badge { display: inline-flex; align-items: center; border: 1px solid #343b49; border-radius: 999px; padding: 5px 8px; color: var(--muted); background: #0d1119; font-size: 9px; font-weight: 700; }
+    .badge.good { border-color: #1c5947; color: #6ee7b7; background: #10241e; }
+    .badge.warn { border-color: #70501c; color: #fcd34d; background: #292213; }
+    .badge.critical { border-color: #702a35; color: #fda4af; background: #2e171d; }
+    .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .control-grid button { min-height: 36px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid label { display: grid; gap: 5px; color: #adb6c5; font-size: 10px; }
+    .range-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; color: #aab3c2; font-size: 10px; }
+    .range-value { color: #f5c96c; font-family: Consolas, monospace; font-weight: 700; }
+    .range-wrap { display: grid; gap: 4px; }
+    .hint { margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .range-setting { margin-top: 12px; }
+    .range-setting input { border: 0; }
+    .setting-label { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-bottom: 5px; color: #bbc3d0; font-size: 10px; }
+    .params-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .params-grid label { display: grid; gap: 5px; color: var(--muted); font-size: 10px; }
+    .console {
+      min-height: 185px;
+      max-height: 300px;
+      overflow-y: auto;
+      padding: 10px;
+      border: 1px solid #202633;
+      border-radius: 10px;
+      background: #0b0e14;
+      color: #aeb8c7;
+      font: 10px/1.65 Consolas, "Courier New", monospace;
+    }
+    .log-line { padding: 2px 0; border-bottom: 1px solid rgb(255 255 255 / 3%); overflow-wrap: anywhere; }
+    .log-time { color: #697385; }
+    .log-info { color: #72e2b3; }
+    .log-warn { color: #f6c961; }
+    .log-privacy { color: #f5a6d2; }
+    .tab-content { display: flex; min-width: 0; flex-direction: column; gap: 15px; }
+    .hidden { display: none !important; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 13px; }
+    .metric-label { color: var(--muted); font-size: 10px; }
+    .metric-value { margin-top: 7px; font-size: 22px; font-weight: 800; }
+    .metric-foot { margin-top: 3px; color: #788396; font-size: 9px; }
+    .topology-wrap { position: relative; height: 290px; overflow: hidden; border: 1px solid #252d3b; border-radius: 11px; background: radial-gradient(ellipse at 50% 40%, #171e2a, #0b0f16 72%); }
+    #topology-canvas { display: block; width: 100%; height: 100%; }
+    .topology-note { position: absolute; bottom: 10px; left: 10px; max-width: 75%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; color: #bdc5d2; background: rgb(18 22 32 / 92%); font-size: 9px; }
+    .client-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .client-card { position: relative; overflow: hidden; padding: 12px; }
+    .client-card::before { position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--team-color); content: ""; }
+    .client-name { margin-bottom: 6px; font-size: 11px; font-weight: 800; }
+    .client-track { color: var(--muted); font-size: 9px; }
+    .client-status { margin-top: 10px; }
+    .chart-panel { display: grid; grid-template-columns: 1.2fr .8fr; gap: 14px; }
+    .importance-list { display: grid; gap: 10px; }
+    .importance-row { display: grid; grid-template-columns: minmax(88px, 1fr) 2fr 36px; align-items: center; gap: 9px; color: #b6bfce; font-size: 10px; }
+    .importance-track { height: 7px; overflow: hidden; border-radius: 99px; background: #242b38; }
+    .importance-bar { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #db2637, #f6a23b); }
+    .importance-value { color: #f4c86f; text-align: right; font-family: Consolas, monospace; }
+    .telemetry-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+    .telemetry-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .team-card { min-width: 0; padding: 14px; background: #0e121a; }
+    .team-title { display: flex; align-items: center; justify-content: space-between; gap: 7px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .team-name { color: var(--team-color); font-size: 11px; font-weight: 800; }
+    .team-fields { display: grid; gap: 13px; margin-top: 13px; }
+    .team-track { display: grid; gap: 5px; margin-top: 12px; color: var(--muted); font-size: 10px; }
+    .team-recommendation { min-height: 73px; margin-top: 12px; padding: 10px; border: 1px solid #303747; border-radius: 9px; background: #151a23; }
+    .recommendation-title { margin-bottom: 5px; color: var(--muted); font-size: 9px; }
+    .recommendation-main { font-size: 12px; font-weight: 800; }
+    .recommendation-reason { margin-top: 4px; color: #a8b1c0; font-size: 9px; line-height: 1.45; }
+    .team-save { width: 100%; margin-top: 10px; }
+    .data-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .data-form-grid label { display: grid; gap: 5px; color: #adb6c5; font-size: 10px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .import-form { display: flex; align-items: end; flex-wrap: wrap; gap: 9px; margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--line); }
+    .import-form label { flex: 1; min-width: 180px; display: grid; gap: 5px; color: var(--muted); font-size: 10px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; font-size: 10px; }
+    th { color: var(--muted); font-weight: 700; }
+    td { color: #dce2eb; }
+    .risk { display: inline-block; border-radius: 99px; padding: 4px 6px; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+    .risk.tinggi { color: #fda4af; background: #411d26; }
+    .risk.sedang { color: #fcd34d; background: #3a3118; }
+    .risk.rendah { color: #6ee7b7; background: #19372d; }
+    .alert { display: none; padding: 10px 12px; border: 1px solid #702a35; border-radius: 9px; color: #fda4af; background: #2b151b; font-size: 11px; }
+    .alert.visible { display: block; }
+    .education-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+    .edu-card { padding: 15px; }
+    .edu-icon { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 8px; color: #ff858d; background: #3a191f; font-weight: 900; }
+    .edu-card h3 { margin: 11px 0 6px; font-size: 11px; }
+    .edu-card p, .education-copy { color: #a8b1bf; font-size: 10px; line-height: 1.65; }
+    .recommendation-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .rule { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #0e121a; color: #b8c0ce; font-size: 10px; line-height: 1.5; }
+    footer { padding: 13px 18px; border-top: 1px solid var(--line); color: #778193; text-align: center; font-size: 9px; line-height: 1.6; }
+    @media (max-width: 1120px) {
+      .topbar { flex-wrap: wrap; }
+      .brand { flex: 1; }
+      main { grid-template-columns: 1fr; }
+      .left-column { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+      .control-panel { grid-row: span 2; }
+    }
+    @media (max-width: 760px) {
+      .topbar { padding: 10px 12px; }
+      .brand { min-width: 100%; }
+      .tabs { order: 3; width: 100%; overflow-x: auto; }
+      .tab-button { flex: 1 0 auto; padding: 8px; }
+      .server-state { position: absolute; top: 20px; right: 12px; }
+      .round-state { display: none; }
+      main { padding: 12px; }
+      .left-column { display: flex; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .client-grid, .telemetry-grid { grid-template-columns: 1fr; }
+      .chart-panel { grid-template-columns: 1fr; }
+      .education-grid { grid-template-columns: 1fr; }
+      .data-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topology-wrap { height: 245px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">F1</div>
+      <div>
+        <div class="brand-title">Flower FL <span style="color:#c5cbd5">Telemetri F1</span></div>
+        <div class="brand-sub">Prediksi risiko komponen · keausan ban · strategi pit</div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Navigasi dashboard">
+      <button class="tab-button active" data-tab="simulation">◉ Topologi</button>
+      <button class="tab-button" data-tab="telemetry">⌁ Live Telemetri</button>
+      <button class="tab-button" data-tab="data">▤ Data Sensor</button>
+      <button class="tab-button" data-tab="education">◇ Panduan</button>
+    </nav>
+    <div class="server-state"><span id="global-status-dot" class="live-dot"></span><span id="global-status-text">Siap</span><span class="round-state">Ronde <b id="current-round">0</b>/<span id="round-total">5</span></span></div>
+  </header>
+
+  <main>
+    <aside class="left-column">
+      <section class="panel control-panel">
+        <div class="eyebrow">Kontrol demonstrasi</div>
+        <div class="panel-heading"><h2>Simulasi topologi FL</h2><span class="badge warn">Visual saja</span></div>
+        <div class="control-grid">
+          <button id="start-simulation">▶ Mulai</button>
+          <button id="pause-simulation" class="secondary" disabled>Ⅱ Jeda</button>
+          <button id="step-simulation" class="secondary">⇥ Satu ronde</button>
+          <button id="reset-simulation" class="secondary">↻ Reset</button>
+        </div>
+        <div class="range-setting">
+          <div class="setting-label"><label for="speed-slider">Kecepatan animasi</label><span id="speed-value" class="badge">1×</span></div>
+          <input id="speed-slider" type="range" min="0.5" max="3" step="0.5" value="1">
+        </div>
+        <div class="params-grid">
+          <label>Jumlah ronde<input id="round-input" type="number" min="1" max="20" value="5"></label>
+          <label>Epoch lokal<input id="epoch-input" type="number" min="1" max="10" value="3"></label>
+          <label>Strategi agregasi<select id="strategy-input"><option>FedAvg</option><option>FedProx</option></select></label>
+          <label>Learning rate<select id="learning-rate"><option>0.01</option><option selected>0.005</option><option>0.001</option></select></label>
+        </div>
+        <p class="hint">Animasi ronde hanya demonstrasi visual; tidak menjalankan Flower Engine atau melatih ulang model FL.</p>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><h2>Log aktivitas</h2><button id="clear-logs" class="secondary">Bersihkan</button></div>
+        <div id="terminal-log" class="console" aria-live="polite"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><h2>Data & privasi model</h2><span class="badge">Lokal</span></div>
+        <p class="hint">Telemetri yang Anda simpan berada di database lokal. Model prediksi bawaan menggunakan data sintetis untuk demonstrasi—bukan model resmi Formula 1.</p>
+        <p class="hint">Grafik kepentingan sensor dihitung dari model demonstrasi, bukan analisis data balapan nyata.</p>
+      </section>
+    </aside>
+
+    <section class="right-column">
+      <div id="alert" class="alert" role="alert"></div>
+
+      <section id="content-simulation" class="tab-content">
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">DATA SENSOR TERSIMPAN</div><div id="metric-records" class="metric-value">—</div><div class="metric-foot">Catatan di database lokal</div></div>
+          <div class="metric"><div class="metric-label">RISIKO KEGAGALAN TINGGI</div><div id="metric-risk" class="metric-value">—</div><div class="metric-foot">Berdasarkan estimasi model</div></div>
+          <div class="metric"><div class="metric-label">PERINGATAN PIT</div><div id="metric-pit" class="metric-value">—</div><div class="metric-foot">Pantau kondisi ban / rem</div></div>
+          <div class="metric"><div class="metric-label">TIM DEMO</div><div class="metric-value">3</div><div class="metric-foot">Telemetri contoh interaktif</div></div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">Arsitektur pembelajaran terfederasi</div><h2>Topologi server & tiga garasi tim</h2></div><span class="badge">Server · FedAvg</span></div>
+          <div class="topology-wrap"><canvas id="topology-canvas" aria-label="Animasi topologi server dan tiga client"></canvas><div class="topology-note">Ilustrasi alur model. Tidak ada pelatihan federasi berjalan di belakang animasi.</div></div>
+        </section>
+
+        <div class="client-grid">
+          <article class="panel client-card" style="--team-color:#5da2ff"><div class="client-name">● Red Bull Racing · RB20</div><div class="client-track">Node telemetri contoh · Austria</div><div class="client-status"><span id="node-status-0" class="badge good">Siap</span></div></article>
+          <article class="panel client-card" style="--team-color:#ff5757"><div class="client-name">● Scuderia Ferrari · SF-24</div><div class="client-track">Node telemetri contoh · Monza</div><div class="client-status"><span id="node-status-1" class="badge good">Siap</span></div></article>
+          <article class="panel client-card" style="--team-color:#55dbcc"><div class="client-name">● Mercedes-AMG · W15</div><div class="client-track">Node telemetri contoh · Silverstone</div><div class="client-status"><span id="node-status-2" class="badge good">Siap</span></div></article>
+        </div>
+
+        <section class="panel chart-panel">
+          <div><div class="panel-heading"><h2>Pengaruh sensor pada model demo</h2><span class="badge">Random Forest</span></div><div id="importance-list" class="importance-list"></div></div>
+          <div><div class="panel-heading"><h2>Alur simulasi</h2><span class="badge">Ronde <span id="progress-round">0</span></span></div><div class="metric" style="height:calc(100% - 35px)"><div class="metric-label">Status demonstrasi</div><div id="simulation-phase" class="metric-value" style="font-size:16px">Menunggu</div><div class="metric-foot">Kontrol ronde di panel kiri. Tidak mengubah atau melatih model.</div></div></div>
+        </section>
+      </section>
+
+      <section id="content-telemetry" class="tab-content hidden">
+        <section class="panel">
+          <div class="telemetry-intro">
+            <div><div class="eyebrow">Sensor interaktif</div><h2>Telemetri mobil per tim</h2><p class="hint">Geser nilai sensor untuk langsung menghitung ulang risiko komponen dan rekomendasi pit. Data baru hanya tersimpan saat tombol simpan ditekan.</p></div>
+            <span class="badge">Simulasi lokal · 5 sensor</span>
+          </div>
+        </section>
+        <div id="telemetry-grid" class="telemetry-grid"></div>
+      </section>
+
+      <section id="content-data" class="tab-content hidden">
+        <section class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">Manajemen telemetri</div><h2 id="form-title">Tambah data sensor</h2></div><span class="badge">Batas 200 data terbaru</span></div>
+          <form id="sensor-form">
+            <div class="data-form-grid">
+              <label>Pembalap<input name="driver" value="Driver 1" maxlength="80" required></label>
+              <label>Mobil<input name="car" value="F1-01" maxlength="40" required></label>
+              <label>Lap<input name="lap" type="number" min="1" max="300" value="1" required></label>
+              <label>Kondisi lintasan<select name="track_condition"><option value="dry">Kering</option><option value="damp">Lembap</option><option value="wet">Basah</option></select></label>
+              <label>RPM (0–20.000)<input name="rpm" type="number" min="0" max="20000" step="1" value="12000" required></label>
+              <label>Suhu mesin (°C)<input name="engine_temp" type="number" min="0" max="250" step="0.1" value="105" required></label>
+              <label>Tekanan oli (bar)<input name="oil_pressure" type="number" min="0" max="15" step="0.01" value="3" required></label>
+              <label>Suhu rem (°C)<input name="brake_temp" type="number" min="0" max="1500" step="0.1" value="650" required></label>
+              <label>Keausan ban (%)<input name="tire_wear" type="number" min="0" max="100" step="0.1" value="35" required></label>
+            </div>
+            <div class="actions"><button id="save-record">Simpan & analisis</button><button id="cancel-edit" type="button" class="secondary hidden">Batalkan edit</button><a class="button secondary" href="/api/export">Ekspor CSV</a></div>
+          </form>
+          <form id="import-form" class="import-form"><label>Impor CSV sensor<input name="file" type="file" accept=".csv,text/csv" required></label><button class="secondary">Impor data</button></form>
+          <p class="hint">Header CSV wajib: <code>rpm, engine_temp, oil_pressure, brake_temp, tire_wear</code>. Opsional: <code>driver, car, lap, track_condition</code>.</p>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><h2>Riwayat sensor & status pit</h2><span class="hint">Peringatan muncul saat keausan ban mencapai 60%.</span></div><button id="refresh-records" class="secondary">Muat ulang</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Mobil / pembalap</th><th>Lap</th><th>RPM</th><th>Mesin °C</th><th>Oli bar</th><th>Rem °C</th><th>Ban %</th><th>Risiko</th><th>Pit & compound</th><th>Sumber</th><th>Aksi</th></tr></thead><tbody id="records-body"><tr><td colspan="12">Memuat data…</td></tr></tbody></table></div>
+        </section>
+      </section>
+
+      <section id="content-education" class="tab-content hidden">
+        <section class="panel">
+          <div class="eyebrow">Catatan penggunaan</div><h2>Model demonstrasi, bukan rekomendasi balapan resmi</h2>
+          <p class="education-copy">Contoh ini memperlihatkan antarmuka telemetri dan alur kerja federated learning. Prediksi risiko menggunakan Random Forest dengan label berbasis aturan atas data sintetis. Data dashboard tidak otomatis melatih model tersebut dan animasi topologi bukan koneksi Flower aktif.</p>
+          <div class="education-grid">
+            <article class="edu-card"><div class="edu-icon">01</div><h3>Data sensor mobil</h3><p>Catat RPM, suhu mesin, tekanan oli, suhu rem, dan tingkat keausan ban. Ubah nilai dari tab telemetri untuk melihat analisis langsung.</p></article>
+            <article class="edu-card"><div class="edu-icon">02</div><h3>Prediksi komponen</h3><p>Model memperkirakan risiko dari pola sensor dan menunjukkan sistem yang paling perlu diperiksa. Estimasi ini bukan diagnosis mekanis.</p></article>
+            <article class="edu-card"><div class="edu-icon">03</div><h3>Rekomendasi pit stop</h3><p>Kondisi lintasan menentukan compound; tingkat keausan dan suhu rem menentukan urgensi pit.</p></article>
+          </div>
+          <h3 style="margin:20px 0 8px;font-size:12px">Aturan pit & compound ban</h3>
+          <div class="recommendation-rules">
+            <div class="rule"><b>Keausan &lt; 60%</b><br>Belum ada peringatan pit dari keausan ban. Compound kering mengikuti tingkat degradasi.</div>
+            <div class="rule"><b>Keausan 60–79%</b><br>Siapkan pit dan pertimbangkan masuk pada lap berikutnya; pilih Medium atau Hard untuk lintasan kering.</div>
+            <div class="rule"><b>Keausan ≥ 80%</b><br>Pit sekarang. Untuk kondisi kering, rekomendasi set pengganti adalah Hard untuk umur pakai lebih panjang.</div>
+            <div class="rule"><b>Lintasan lembap / basah</b><br>Gunakan Intermediate saat lembap dan Wet saat basah, tanpa mengabaikan indikator keausan.</div>
+          </div>
+          <p class="hint">Ambang ini adalah demonstrasi yang bisa disesuaikan. Strategi aktual perlu data ban, cuaca, panjang stint, regulasi, serta validasi engineer.</p>
+        </section>
+      </section>
+    </section>
+  </main>
+  <footer>Flower FL · Dashboard edukasi lokal · Data contoh sintetis · Hasil prediksi tidak untuk keputusan keselamatan kendaraan.</footer>
+
+  <script>
+    const teams = [
+      { id: "rb", name: "Red Bull Racing · RB20", color: "#5da2ff", car: "RB20", driver: "Driver Red Bull", lap: 34, track: "dry", values: { rpm: 14850, engine_temp: 116.2, oil_pressure: 3.4, brake_temp: 810, tire_wear: 42.5 } },
+      { id: "sf", name: "Scuderia Ferrari · SF-24", color: "#ff5757", car: "SF-24", driver: "Driver Ferrari", lap: 34, track: "dry", values: { rpm: 13900, engine_temp: 122.5, oil_pressure: 2.8, brake_temp: 920, tire_wear: 81 } },
+      { id: "merc", name: "Mercedes-AMG · W15", color: "#55dbcc", car: "W15", driver: "Driver Mercedes", lap: 34, track: "damp", values: { rpm: 13200, engine_temp: 103.5, oil_pressure: 3.7, brake_temp: 620, tire_wear: 38 } },
+    ];
+    const sensorFields = [
+      { key: "rpm", label: "RPM mesin", min: 0, max: 20000, step: 50, unit: "RPM" },
+      { key: "engine_temp", label: "Suhu mesin", min: 0, max: 250, step: 0.5, unit: "°C" },
+      { key: "oil_pressure", label: "Tekanan oli", min: 0, max: 15, step: 0.1, unit: "bar" },
+      { key: "brake_temp", label: "Suhu rem", min: 0, max: 1500, step: 5, unit: "°C" },
+      { key: "tire_wear", label: "Keausan ban", min: 0, max: 100, step: 0.5, unit: "%" },
+    ];
+    const alertBox = document.getElementById("alert");
+    const form = document.getElementById("sensor-form");
+    let editingRecordId = null;
+    let latestRecords = [];
+    let analyzeTimers = {};
+    let simulation = { running: false, paused: false, round: 0, maxRounds: 5, speed: 1, phase: "Menunggu" };
+    let animationFrame = 0;
+    let lastFrame = 0;
+    let topologyAnimating = false;
+    let packets = [];
+
+    async function api(url, options = {}) {
+      const response = await fetch(url, options);
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Permintaan tidak berhasil.");
+      return body;
+    }
+
+    function showError(message) {
+      alertBox.textContent = message;
+      alertBox.classList.add("visible");
+    }
+    function clearError() {
+      alertBox.textContent = "";
+      alertBox.classList.remove("visible");
+    }
+    function log(level, message) {
+      const consoleEl = document.getElementById("terminal-log");
+      const line = document.createElement("div");
+      line.className = "log-line";
+      const time = document.createElement("span");
+      time.className = "log-time";
+      time.textContent = new Date().toLocaleTimeString("id-ID");
+      const kind = document.createElement("span");
+      kind.className = `log-${level.toLowerCase()}`;
+      kind.textContent = ` [${level}] `;
+      line.append(time, kind, document.createTextNode(message));
+      consoleEl.appendChild(line);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+      while (consoleEl.children.length > 70) consoleEl.firstElementChild.remove();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-content").forEach((section) => {
+        section.classList.toggle("hidden", section.id !== `content-${tabName}`);
+      });
+      document.querySelectorAll(".tab-button").forEach((button) => {
+        button.classList.toggle("active", button.dataset.tab === tabName);
+      });
+      if (tabName === "simulation") {
+        resizeCanvas();
+        startTopologyAnimation();
+      } else {
+        stopTopologyAnimation();
+      }
+    }
+
+    document.querySelectorAll(".tab-button").forEach((button) => {
+      button.addEventListener("click", () => switchTab(button.dataset.tab));
+    });
+
+    function setGlobalStatus(text, color = "green") {
+      document.getElementById("global-status-text").textContent = text;
+      const dot = document.getElementById("global-status-dot");
+      dot.style.background = color === "red" ? "#fb7185" : color === "amber" ? "#fbbf24" : "#34d399";
+      dot.style.boxShadow = `0 0 11px ${dot.style.background}`;
+    }
+
+    function createTelemetryPanels() {
+      const grid = document.getElementById("telemetry-grid");
+      for (const team of teams) {
+        const card = document.createElement("article");
+        card.className = "team-card";
+        card.style.setProperty("--team-color", team.color);
+        const heading = document.createElement("div");
+        heading.className = "team-title";
+        const name = document.createElement("span");
+        name.className = "team-name";
+        name.textContent = team.name;
+        const status = document.createElement("span");
+        status.id = `team-risk-${team.id}`;
+        status.className = "badge";
+        status.textContent = "Menganalisis";
+        heading.append(name, status);
+        card.appendChild(heading);
+
+        const fields = document.createElement("div");
+        fields.className = "team-fields";
+        for (const field of sensorFields) {
+          const wrapper = document.createElement("div");
+          wrapper.className = "range-wrap";
+          const head = document.createElement("div");
+          head.className = "range-head";
+          const label = document.createElement("label");
+          label.htmlFor = `${team.id}-${field.key}`;
+          label.textContent = field.label;
+          const value = document.createElement("span");
+          value.id = `${team.id}-value-${field.key}`;
+          value.className = "range-value";
+          value.textContent = `${team.values[field.key]} ${field.unit}`;
+          const input = document.createElement("input");
+          input.type = "range";
+          input.id = `${team.id}-${field.key}`;
+          input.dataset.team = team.id;
+          input.dataset.sensor = field.key;
+          input.min = String(field.min);
+          input.max = String(field.max);
+          input.step = String(field.step);
+          input.value = String(team.values[field.key]);
+          head.append(label, value);
+          wrapper.append(head, input);
+          fields.appendChild(wrapper);
+        }
+        card.appendChild(fields);
+
+        const trackLabel = document.createElement("label");
+        trackLabel.className = "team-track";
+        trackLabel.textContent = "Kondisi lintasan";
+        const track = document.createElement("select");
+        track.id = `${team.id}-track`;
+        track.dataset.team = team.id;
+        for (const [value, text] of [["dry", "Kering"], ["damp", "Lembap"], ["wet", "Basah"]]) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = text;
+          option.selected = team.track === value;
+          track.appendChild(option);
+        }
+        trackLabel.appendChild(track);
+        card.appendChild(trackLabel);
+
+        const recommendation = document.createElement("div");
+        recommendation.className = "team-recommendation";
+        recommendation.id = `team-recommendation-${team.id}`;
+        recommendation.innerHTML = '<div class="recommendation-title">PIT STOP & COMPOUND BAN</div><div class="recommendation-main">Menganalisis sensor…</div>';
+        card.appendChild(recommendation);
+
+        const saveButton = document.createElement("button");
+        saveButton.className = "team-save";
+        saveButton.type = "button";
+        saveButton.textContent = "Simpan telemetri";
+        saveButton.addEventListener("click", () => saveTeamTelemetry(team));
+        card.appendChild(saveButton);
+        grid.appendChild(card);
+      }
+      grid.addEventListener("input", onTeamSensorChange);
+      grid.addEventListener("change", onTeamSensorChange);
+    }
+
+    function teamPayload(team) {
+      const payload = { driver: team.driver, car: team.car, lap: team.lap, track_condition: document.getElementById(`${team.id}-track`).value };
+      for (const field of sensorFields) {
+        const input = document.getElementById(`${team.id}-${field.key}`);
+        payload[field.key] = Number(input.value);
+        team.values[field.key] = payload[field.key];
+      }
+      team.track = payload.track_condition;
+      return payload;
+    }
+
+    function onTeamSensorChange(event) {
+      const input = event.target;
+      const team = teams.find((item) => item.id === input.dataset.team);
+      if (!team) return;
+      const field = sensorFields.find((item) => item.key === input.dataset.sensor);
+      if (field) {
+        team.values[field.key] = Number(input.value);
+        document.getElementById(`${team.id}-value-${field.key}`).textContent = `${field.key === "rpm" ? Number(input.value).toLocaleString("id-ID") : input.value} ${field.unit}`;
+      }
+      clearTimeout(analyzeTimers[team.id]);
+      analyzeTimers[team.id] = setTimeout(() => analyzeTeam(team), 180);
+    }
+
+    async function analyzeTeam(team) {
+      const status = document.getElementById(`team-risk-${team.id}`);
+      const card = document.getElementById(`team-recommendation-${team.id}`);
+      status.textContent = "Menganalisis";
+      status.className = "badge";
+      try {
+        const result = await api("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(teamPayload(team)),
+        });
+        const analysis = result.analysis;
+        status.textContent = `Risiko ${analysis.risk_level} · ${analysis.failure_probability}%`;
+        status.className = `badge ${analysis.risk_level === "tinggi" ? "critical" : analysis.risk_level === "sedang" ? "warn" : "good"}`;
+        const title = document.createElement("div");
+        title.className = "recommendation-title";
+        title.textContent = `REKOMENDASI BAN: ${analysis.recommendation.compound.toUpperCase()}`;
+        const main = document.createElement("div");
+        main.className = "recommendation-main";
+        main.textContent = analysis.recommendation.urgency;
+        const reason = document.createElement("div");
+        reason.className = "recommendation-reason";
+        reason.textContent = `${analysis.recommendation.reason} ${analysis.likely_component}: ${analysis.prediction.toLowerCase()} (${analysis.failure_probability}% risiko model demo).`;
+        card.replaceChildren(title, main, reason);
+        document.getElementById(`node-status-${teams.indexOf(team)}`).textContent = analysis.recommendation.urgency;
+        document.getElementById(`node-status-${teams.indexOf(team)}`).className = `badge ${analysis.recommendation.urgency === "PIT SEKARANG" ? "critical" : analysis.recommendation.urgency === "PIT LAP BERIKUTNYA" ? "warn" : "good"}`;
+      } catch (error) {
+        status.textContent = "Analisis gagal";
+        status.className = "badge critical";
+        showError(error.message);
+      }
+    }
+
+    async function saveTeamTelemetry(team) {
+      clearError();
+      try {
+        const result = await api("/api/records", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(teamPayload(team)),
+        });
+        log("INFO", `${team.name}: telemetri lap ${result.record.lap} disimpan; rekomendasi ${result.record.tire_recommendation}.`);
+        await refreshDashboard();
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    function renderImportance(items) {
+      const container = document.getElementById("importance-list");
+      container.replaceChildren();
+      const max = Math.max(...Object.values(items), 0.001);
+      for (const [key, value] of Object.entries(items).sort((a, b) => b[1] - a[1])) {
+        const row = document.createElement("div");
+        row.className = "importance-row";
+        const label = document.createElement("span");
+        label.textContent = ({ rpm: "RPM", engine_temp: "Suhu mesin", oil_pressure: "Tekanan oli", brake_temp: "Suhu rem", tire_wear: "Keausan ban" })[key] || key;
+        const track = document.createElement("div");
+        track.className = "importance-track";
+        const bar = document.createElement("div");
+        bar.className = "importance-bar";
+        bar.style.width = `${(value / max) * 100}%`;
+        track.appendChild(bar);
+        const score = document.createElement("span");
+        score.className = "importance-value";
+        score.textContent = value.toFixed(3);
+        row.append(label, track, score);
+        container.appendChild(row);
+      }
+    }
+
+    function addCell(row, text) {
+      const cell = row.insertCell();
+      cell.textContent = text;
+      return cell;
+    }
+
+    function renderRecords(records) {
+      latestRecords = records;
+      const body = document.getElementById("records-body");
+      body.replaceChildren();
+      if (records.length === 0) {
+        const row = body.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 12;
+        cell.textContent = "Belum ada data sensor.";
+        return;
+      }
+      for (const record of records) {
+        const row = body.insertRow();
+        addCell(row, new Date(record.recorded_at).toLocaleString("id-ID"));
+        addCell(row, `${record.car} / ${record.driver}`);
+        addCell(row, record.lap);
+        addCell(row, Number(record.rpm).toLocaleString("id-ID"));
+        addCell(row, record.engine_temp);
+        addCell(row, record.oil_pressure);
+        addCell(row, record.brake_temp);
+        addCell(row, record.tire_wear);
+        const riskCell = addCell(row, "");
+        const badge = document.createElement("span");
+        badge.className = `risk ${record.risk_level}`;
+        badge.textContent = `${record.risk_level} · ${record.failure_probability}%`;
+        riskCell.appendChild(badge);
+        addCell(row, `${record.tire_recommendation} · ${record.pit_urgency}`);
+        addCell(row, record.source === "synthetic" ? "Demo" : record.source === "csv" ? "CSV" : "Manual");
+        const actionCell = row.insertCell();
+        const edit = document.createElement("button");
+        edit.className = "secondary";
+        edit.textContent = "Edit";
+        edit.addEventListener("click", () => editRecord(record));
+        const remove = document.createElement("button");
+        remove.className = "danger";
+        remove.textContent = "Hapus";
+        remove.addEventListener("click", () => deleteRecord(record.id));
+        actionCell.append(edit, document.createTextNode(" "), remove);
+      }
+    }
+
+    async function refreshDashboard() {
+      const [status, response] = await Promise.all([api("/api/status"), api("/api/records")]);
+      document.getElementById("metric-records").textContent = status.total_records.toLocaleString("id-ID");
+      document.getElementById("metric-risk").textContent = status.high_risk_records.toLocaleString("id-ID");
+      document.getElementById("metric-pit").textContent = status.pit_alert_records.toLocaleString("id-ID");
+      renderImportance(status.feature_importance);
+      renderRecords(response.records);
+    }
+
+    function editRecord(record) {
+      editingRecordId = record.id;
+      switchTab("data");
+      for (const name of ["driver", "car", "lap", "track_condition", "rpm", "engine_temp", "oil_pressure", "brake_temp", "tire_wear"]) {
+        form.elements.namedItem(name).value = record[name];
+      }
+      document.getElementById("form-title").textContent = `Edit telemetri #${record.id}`;
+      document.getElementById("save-record").textContent = "Simpan perubahan";
+      document.getElementById("cancel-edit").classList.remove("hidden");
+      form.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function cancelEdit() {
+      editingRecordId = null;
+      form.reset();
+      document.getElementById("form-title").textContent = "Tambah data sensor";
+      document.getElementById("save-record").textContent = "Simpan & analisis";
+      document.getElementById("cancel-edit").classList.add("hidden");
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearError();
+      const payload = Object.fromEntries(new FormData(form));
+      try {
+        const url = editingRecordId === null ? "/api/records" : `/api/records/${editingRecordId}`;
+        const result = await api(url, {
+          method: editingRecordId === null ? "POST" : "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        log("INFO", `Data ${result.record.car}, lap ${result.record.lap} tersimpan. Pit: ${result.record.pit_urgency}; ban ${result.record.tire_recommendation}.`);
+        cancelEdit();
+        await refreshDashboard();
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+
+    document.getElementById("cancel-edit").addEventListener("click", cancelEdit);
+    document.getElementById("import-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearError();
+      const importForm = event.currentTarget;
+      try {
+        const result = await api("/api/import", { method: "POST", body: new FormData(importForm) });
+        importForm.reset();
+        log("INFO", `${result.imported} baris telemetri diimpor dari CSV.`);
+        await refreshDashboard();
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+
+    async function deleteRecord(recordId) {
+      if (!window.confirm("Hapus data telemetri ini?")) return;
+      clearError();
+      try {
+        await api(`/api/records/${recordId}`, { method: "DELETE" });
+        log("WARN", `Data sensor #${recordId} dihapus.`);
+        await refreshDashboard();
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+    document.getElementById("refresh-records").addEventListener("click", () => {
+      clearError();
+      refreshDashboard().catch((error) => showError(error.message));
+    });
+
+    function resizeCanvas() {
+      const canvas = document.getElementById("topology-canvas");
+      if (!canvas || canvas.clientWidth === 0) return;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = canvas.clientWidth * pixelRatio;
+      canvas.height = canvas.clientHeight * pixelRatio;
+      const context = canvas.getContext("2d");
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      drawTopology(context, canvas.clientWidth, canvas.clientHeight);
+    }
+
+    function drawTopology(context, width, height) {
+      context.clearRect(0, 0, width, height);
+      const center = { x: width / 2, y: height * 0.37 };
+      const mobile = width < 550;
+      const nodes = teams.map((team, index) => ({
+        team,
+        x: mobile ? width * (index + 1) / 4 : width * (0.18 + index * 0.32),
+        y: mobile ? height * 0.78 : height * 0.80,
+      }));
+      for (const node of nodes) {
+        context.beginPath();
+        context.moveTo(center.x, center.y);
+        context.lineTo(node.x, node.y);
+        context.setLineDash([5, 5]);
+        context.strokeStyle = "#303848";
+        context.lineWidth = 1.5;
+        context.stroke();
+        context.setLineDash([]);
+        const progress = (performance.now() / 2200 + teams.indexOf(node.team) * 0.32) % 1;
+        const px = center.x + (node.x - center.x) * progress;
+        const py = center.y + (node.y - center.y) * progress;
+        context.beginPath();
+        context.arc(px, py, 3.5, 0, Math.PI * 2);
+        context.fillStyle = simulation.running ? "#f59e0b" : "#06b6d4";
+        context.fill();
+        drawNode(context, node.x, node.y, node.team.color, node.team.car);
+      }
+      drawNode(context, center.x, center.y, "#e10600", "SERVER");
+      context.fillStyle = "#c9d2df";
+      context.font = "10px Segoe UI, Arial";
+      context.textAlign = "center";
+      context.fillText(`${simulation.phase} · ${simulation.round}/${simulation.maxRounds}`, center.x, 18);
+    }
+
+    function drawNode(context, x, y, color, label) {
+      context.beginPath();
+      context.arc(x, y, 20, 0, Math.PI * 2);
+      context.fillStyle = "#10151e";
+      context.strokeStyle = color;
+      context.lineWidth = 2.5;
+      context.fill();
+      context.stroke();
+      context.fillStyle = "#f4f5f7";
+      context.font = "bold 8px Segoe UI, Arial";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(label, x, y);
+      context.textBaseline = "alphabetic";
+    }
+
+    function animateTopology(timestamp) {
+      if (!topologyAnimating || document.visibilityState !== "visible") {
+        stopTopologyAnimation();
+        return;
+      }
+      if (timestamp - lastFrame >= 1000 / 30) {
+        const canvas = document.getElementById("topology-canvas");
+        const context = canvas.getContext("2d");
+        drawTopology(context, canvas.clientWidth, canvas.clientHeight);
+        lastFrame = timestamp;
+      }
+      animationFrame = requestAnimationFrame(animateTopology);
+    }
+
+    function startTopologyAnimation() {
+      if (topologyAnimating || document.visibilityState !== "visible") return;
+      topologyAnimating = true;
+      lastFrame = 0;
+      animationFrame = requestAnimationFrame(animateTopology);
+    }
+
+    function stopTopologyAnimation() {
+      topologyAnimating = false;
+      if (animationFrame) cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+    }
+
+    function updateSimulationStatus(text, status = "good") {
+      document.getElementById("simulation-phase").textContent = text;
+      document.getElementById("current-round").textContent = simulation.round;
+      document.getElementById("progress-round").textContent = simulation.round;
+      for (let index = 0; index < teams.length; index += 1) {
+        const badge = document.getElementById(`node-status-${index}`);
+        badge.textContent = text;
+        badge.className = `badge ${status}`;
+      }
+    }
+
+    function delay(milliseconds) {
+      return new Promise((resolve) => setTimeout(resolve, milliseconds / simulation.speed));
+    }
+
+    async function executeRound() {
+      if (simulation.running && !simulation.paused) return;
+      if (simulation.round >= simulation.maxRounds) {
+        log("WARN", "Batas ronde tercapai. Tekan Reset untuk memulai kembali.");
+        return;
+      }
+      simulation.round += 1;
+      document.getElementById("round-total").textContent = simulation.maxRounds;
+      document.getElementById("current-round").textContent = simulation.round;
+      log("INFO", `Ronde visual ${simulation.round}/${simulation.maxRounds} dimulai (${document.getElementById("strategy-input").value}).`);
+      simulation.phase = "Broadcast bobot (visual)";
+      updateSimulationStatus(simulation.phase, "warn");
+      await delay(500);
+      if (simulation.paused) return;
+      simulation.phase = "Latihan lokal (visual)";
+      updateSimulationStatus(simulation.phase, "warn");
+      log("INFO", `Ilustrasi ${document.getElementById("epoch-input").value} epoch lokal untuk tiga node demo.`);
+      await delay(650);
+      if (simulation.paused) return;
+      simulation.phase = "Agregasi (visual)";
+      updateSimulationStatus(simulation.phase, "warn");
+      await delay(500);
+      if (simulation.paused) return;
+      simulation.phase = "Menunggu";
+      updateSimulationStatus(simulation.phase);
+      log("PRIVACY", "Animasi selesai. Tidak ada parameter telemetri atau bobot model yang dikirim ke server Flower.");
+      if (simulation.round >= simulation.maxRounds) {
+        simulation.running = false;
+        simulation.paused = false;
+        setGlobalStatus("Simulasi visual selesai");
+        updateControls();
+      }
+    }
+
+    async function runSimulation() {
+      while (simulation.running && !simulation.paused && simulation.round < simulation.maxRounds) {
+        await executeRound();
+      }
+      if (simulation.running && !simulation.paused && simulation.round >= simulation.maxRounds) {
+        simulation.running = false;
+        updateControls();
+      }
+    }
+
+    function updateControls() {
+      document.getElementById("start-simulation").disabled = simulation.running && !simulation.paused;
+      document.getElementById("pause-simulation").disabled = !simulation.running || simulation.paused;
+      setGlobalStatus(simulation.running ? (simulation.paused ? "Dijeda" : "Berjalan") : "Siap", simulation.running && !simulation.paused ? "red" : "green");
+    }
+
+    document.getElementById("start-simulation").addEventListener("click", () => {
+      const rounds = Number(document.getElementById("round-input").value);
+      if (!Number.isInteger(rounds) || rounds < 1 || rounds > 20) {
+        showError("Jumlah ronde harus bilangan bulat antara 1 dan 20.");
+        return;
+      }
+      clearError();
+      if (simulation.running && simulation.paused) {
+        simulation.paused = false;
+        log("INFO", "Demonstrasi dilanjutkan.");
+      } else {
+        simulation.maxRounds = rounds;
+        log("INFO", `Memulai animasi ${rounds} ronde. Ini bukan proses training Flower.`);
+      }
+      simulation.running = true;
+      simulation.paused = false;
+      document.getElementById("round-total").textContent = simulation.maxRounds;
+      updateControls();
+      runSimulation();
+    });
+    document.getElementById("pause-simulation").addEventListener("click", () => {
+      simulation.paused = true;
+      simulation.phase = "Dijeda";
+      updateSimulationStatus(simulation.phase, "warn");
+      updateControls();
+      log("WARN", "Animasi dijeda.");
+    });
+    document.getElementById("step-simulation").addEventListener("click", () => {
+      if (simulation.running) return;
+      const rounds = Number(document.getElementById("round-input").value);
+      if (!Number.isInteger(rounds) || rounds < 1 || rounds > 20) {
+        showError("Jumlah ronde harus bilangan bulat antara 1 dan 20.");
+        return;
+      }
+      simulation.maxRounds = rounds;
+      executeRound();
+    });
+    document.getElementById("reset-simulation").addEventListener("click", () => {
+      simulation.running = false;
+      simulation.paused = false;
+      simulation.round = 0;
+      simulation.phase = "Menunggu";
+      updateSimulationStatus(simulation.phase);
+      updateControls();
+      log("INFO", "Animasi di-reset. Riwayat data sensor tetap tersimpan.");
+    });
+    document.getElementById("speed-slider").addEventListener("input", (event) => {
+      simulation.speed = Number(event.target.value);
+      document.getElementById("speed-value").textContent = `${simulation.speed.toFixed(1)}×`;
+    });
+    document.getElementById("clear-logs").addEventListener("click", () => {
+      document.getElementById("terminal-log").replaceChildren();
+      log("INFO", "Log aktivitas dibersihkan.");
+    });
+
+    createTelemetryPanels();
+    window.addEventListener("resize", () => {
+      resizeCanvas();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !document.getElementById("content-simulation").classList.contains("hidden")) {
+        resizeCanvas();
+        startTopologyAnimation();
+      } else {
+        stopTopologyAnimation();
+      }
+    });
+    resizeCanvas();
+    startTopologyAnimation();
+    log("INFO", "Dashboard telemetri lokal siap.");
+    log("PRIVACY", "Data contoh sintetis. Simulasi topologi hanya visual dan tidak menjalankan Flower Engine.");
+    refreshDashboard()
+      .then(() => Promise.all(teams.map((team) => analyzeTeam(team))))
+      .then(() => log("INFO", "Rekomendasi pit aktif. Ban ≥60%: siapkan pit; ban ≥80%: pit sekarang."))
+      .catch((error) => showError(error.message));
+  </script>
+</body>
+</html>
